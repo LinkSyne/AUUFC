@@ -1,0 +1,8 @@
+/target
+/dist
+*.pdb
+.vs/
+.idea/
+.env
+auth.json
+profiles/

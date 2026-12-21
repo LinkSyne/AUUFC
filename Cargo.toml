@@ -1,0 +1,21 @@
+[package]
+name = "auufc"
+version = "1.0.0"
+edition = "2021"
+description = "A useful utility for Codex"
+license = "MIT"
+repository = "https://github.com/linksyne/auufc"
+
+[dependencies]
+eframe = { version = "0.29.1", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde_json = "1"
+
+[build-dependencies]
+cc = "1"
+winresource = "0.1"
+
+[profile.release]
+strip = true
+opt-level = 2

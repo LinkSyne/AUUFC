@@ -1,75 +1,85 @@
-<h1 align="center">AUUFC</h1>
+<h1 align="center">AUUFC BETA v1.0.0</h1>
 
-<p align="center">A useful utility for Codex.<br>Your plan, your limits and your accounts in one window.</p>
+<p align="center">A useful utility for Codex<br>Check your remaining limits and switch between Codex profiles on Windows.</p>
 
-<!-- <p align="center"><img src="docs/screenshot.png" alt="AUUFC window" width="720"></p> -->
+<p align="center">
+  <a href="https://github.com/LinkSyne/AUUFC/releases/download/v1.0.0/AUUFC-Setup-x64.exe"><strong>Download installer</strong></a>
+  &nbsp; &nbsp;
+  <a href="https://github.com/LinkSyne/AUUFC/releases/download/v1.0.0/AUUFC.exe"><strong>Download portable EXE</strong></a>
+  &nbsp; &nbsp;
+  <a href="https://github.com/LinkSyne/AUUFC/releases/tag/v1.0.0">Release notes</a>
+</p>
+
+<p align="center">Windows 10 and 11 x64 &nbsp; | &nbsp; Russian interface</p>
+
+<p align="center">
+  <a href="docs/screenshot.png"><img src="docs/screenshot.png" alt="AUUFC home screen" width="47%"></a>
+  <a href="docs/usage.png"><img src="docs/usage.png" alt="Plan, remaining limits, reset timers and token totals" width="47%"></a>
+</p>
 
 > [!WARNING]
-> Early development. Not affiliated with or endorsed by OpenAI. A Codex update can break things this tool relies on.
+> This is a beta. The EXE files are unsigned. Codex updates can affect profile switching and usage reports. AUUFC is independent of OpenAI.
 
-I got tired of digging through settings to see how much of the weekly limit was left, and of logging out and back in every time I wanted to use another account. AUUFC does both in a single window.
+I got tired of digging through settings to see how much of the weekly limit was left, and of logging out and back in every time I wanted to use another account.
 
-## Features
+## Account screens
 
-- **Plan and limits.** Subscription type, weekly limit, how much is left and when it resets.
-- **Account switching.** Keep several accounts in a list and switch Codex to any of them with a click. No re-login, no waiting.
-- **Small.** One exe. The window is Rust. Only the part that touches Windows (registry, processes) is C++.
+<p align="center">
+  <a href="docs/accounts.png"><img src="docs/accounts.png" alt="Choose a saved Codex profile" width="31%"></a>
+  <a href="docs/add.png"><img src="docs/add.png" alt="Add an account using the browser" width="31%"></a>
+  <a href="docs/rename.png"><img src="docs/rename.png" alt="Edit the local profile name" width="31%"></a>
+</p>
 
-The window is dark, with the account list on the left and details of the selected account on the right.
+The screenshots use sample accounts and usage data. Select an image to open it at full size.
+
+## Getting started
+
+1. Open the Windows version of Codex and sign in. AUUFC uses a local Codex CLI with [App Server](https://developers.openai.com/codex/app-server/) support. The reference version is 0.179.0.
+2. Run `AUUFC-Setup-x64.exe` for a per-user installation. Leave **Открывать AUUFC при запуске Codex** checked to enable the watcher. For manual use, run the portable `AUUFC.exe`.
+3. Choose **Посмотреть информацию о токенах** for the plan, remaining five-hour and weekly limits, local reset times, credits, lifetime tokens and peak daily tokens. While this page is open, AUUFC polls once a second over a single local connection. Slow requests finish before the next poll. Connection errors trigger a retry with increasing delays. Unavailable values are marked «Нет данных».
+4. Choose **Переключиться на другой аккаунт**. Use **Переименовать** to label the default profile. Select **Добавить аккаунт**, choose **Войти через браузер** and complete the browser login with your other account. AUUFC assigns a local name automatically. Use **Переименовать** to edit it. Check the email in Codex before starting work.
+
+## How switching works
+
+AUUFC brings the selected profile's window to the front. Opening a closed profile takes the normal application startup time. The default profile keeps the current Codex configuration. Each extra profile has its own `CODEX_HOME`, `CODEX_ELECTRON_USER_DATA_PATH` and Electron user data directory. History, settings and extensions can differ. Switching windows leaves any running tasks in the other window alone.
+
+This is experimental. The tested server reported `supportsChatgptAccountSwitching: false`. There is no in-place account replacement in an existing thread. A build that ignores profile paths may open the default account. If that happens, stop and check the signed-in account. If a session expires, Codex can require a new sign-in.
+
+## Startup and removal
+
+The final setup screen can open AUUFC immediately, even if Codex is closed. The optional watcher runs as `AUUFC.exe --watch` at sign-in and after installation. It checks visible Codex desktop windows roughly every 1.2 seconds and opens one AUUFC window when Codex appears. Closing AUUFC leaves the watcher running. Closing and reopening a minimized window can also trigger detection. Disable AUUFC in Windows Startup Apps and run `AUUFC.exe --stop` to stop both processes, or uninstall it in Windows Settings.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
-| [`src/`](src) | Rust: window, reading plan and limits, account list, switching |
-| [`native/`](native) | C++: registry access, closing and starting Codex |
-
-```
-src/main.rs        window and startup
-src/ui.rs          everything that gets drawn
-src/codex.rs       plan, limits, time until reset
-src/accounts.rs    saved accounts and switching
-native/sys.cpp     registry, closing and starting Codex
-```
-
-`build.rs` compiles `sys.cpp` together with the Rust code, so a plain `cargo build` builds everything.
-
-## How switching works
-
-```
-click on an account
-  -> accounts.rs asks sys.cpp to close Codex
-  -> the saved session of that account is put in place
-  -> sys.cpp starts Codex again
-  -> the window shows the new account and its limits
-```
+| [src/main.rs](src/main.rs) | Window, startup and command-line modes |
+| [src/ui.rs](src/ui.rs) | Russian interface, profile list and reset timers |
+| [src/codex.rs](src/codex.rs) | Local JSON-RPC requests, browser login and usage |
+| [src/accounts.rs](src/accounts.rs) | Profile metadata and desktop selection |
+| [native/sys.cpp](native/sys.cpp) | Registry, process detection, window activation and watcher |
+| [installer/AUUFC.iss](installer/AUUFC.iss) | Per-user Inno Setup installer |
 
 ## Building
 
-You need Windows, [Rust](https://rustup.rs) and a C++ compiler (MSVC from Visual Studio Build Tools).
+Use Windows 10 or 11 x64, [Rust](https://rustup.rs) with the MSVC toolchain, Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. Install [Inno Setup](https://jrsoftware.org/isdl.php) with Russian language files for the installer. The app uses OpenGL and the Windows Segoe UI fonts.
 
+```powershell
+git clone https://github.com/LinkSyne/AUUFC.git
+cd AUUFC
+cargo test --locked --release
+cargo build --locked --release
+ISCC.exe installer\AUUFC.iss
 ```
-git clone https://github.com/linksyne/auufc
-cd auufc
-cargo build --release
-```
 
-The binary ends up in `target/release/`.
+`build.rs` compiles the C++ code and embeds the icon. Outputs are `target\release\auufc.exe` and `dist\AUUFC-Setup-x64.exe`. Optional live tests use `cargo test --release -- --ignored` with a visible Codex window and a signed-in plan that returns both limits and token usage.
 
-## Security
+## Privacy
 
-> [!CAUTION]
-> A saved session is a key to an account. Treat it like a password and never commit or share the profiles folder.
-
-- Sessions are stored locally and never leave your machine. The tool does not talk to any server other than the ones Codex itself uses.
-- The tool changes Codex data on disk and in the registry. If something goes wrong, close Codex and sign in the normal way.
+- AUUFC requests `account/read`, `account/rateLimits/read` and `account/usage/read` from a local Codex app server. Login runs through `account/login/start` in your default browser. Codex handles authentication and connects to its services.
+- `HKCU\Software\AUUFC\Profiles` stores display labels and local directory IDs. The optional startup entry lives in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+- Treat `%LOCALAPPDATA%\AUUFC\profiles` as private. Codex can store login credentials and history there. Never share or commit the folder. The uninstaller preserves profiles and labels. To remove them, sign out inside each extra Codex window, close those windows and delete only the AUUFC profile folder and the AUUFC registry key.
 - The code has not been audited. Use it at your own risk.
-
-## Open questions
-
-- **Where Codex keeps its session.** Files, registry or browser data. How switching works depends on this, and it is still being checked.
-- **Where to get limits from.** The source has to survive Codex updates.
-- **Other platforms.** Windows only for now, because of the registry. Linux and macOS later, maybe.
 
 ## License
 
