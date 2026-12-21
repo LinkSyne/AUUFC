@@ -1,0 +1,28 @@
+name: Windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) {
+            & $compiler.Source installer\AUUFC.iss
+          } else {
+            & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\AUUFC.iss
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item target\release\auufc.exe dist\AUUFC.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AUUFC-BETA-v1.0.0-windows-x64
+          path: dist/*.exe
+          if-no-files-found: error
